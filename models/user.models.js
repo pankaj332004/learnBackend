@@ -1,4 +1,5 @@
-const mongoose  = require("mongoose");
+
+const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
     {
@@ -6,19 +7,29 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             trim: true
-        }, 
+        },
 
-        email:{
+        email: {
             type: String,
             required: true,
             unique: true,
             lowercase: true,
             trim: true
         },
+
         password: {
             type: String,
-            required: true
+            required: function () {
+                return !this.googleId;
+            }
         },
+
+        googleId: {
+            type: String,
+            unique: true,
+            sparse: true
+        },
+
         role: {
             type: String,
             enum: ["customer", "seller", "admin"],
@@ -30,4 +41,4 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-module.exports = mongoose.model("User",userSchema)
+module.exports = mongoose.model("User", userSchema);

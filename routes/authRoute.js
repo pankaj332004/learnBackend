@@ -10,6 +10,12 @@ const {
 } =
 require("../controllers/authController");
 
+const {
+    googleLoginController,
+    googleCallbackController
+} = 
+require("../controllers/googleAuthController")
+
 const { authenticateUser } = require("../middleware/authMiddleware")
 
 route.post("/login", loginController);
@@ -22,5 +28,10 @@ route.get(
     authenticateUser,
     profileController
 );
+
+// OAuth by google
+route.get("/google", googleLoginController );
+
+route.get("/google/callback", googleCallbackController);
 
 module.exports = route;

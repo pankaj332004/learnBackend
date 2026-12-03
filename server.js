@@ -1,5 +1,6 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const cors = require("cors");
 const app = express();
 
 require("dotenv").config();
@@ -22,6 +23,9 @@ const jwtRoute = require("./routes/jwtRoute")
 const {sessionMiddleware} = require("./middleware/session.middleware");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
 
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
 app.use(express.json());
 app.use(cookieParser());
 app.use(sessionMiddleware);
@@ -80,3 +84,6 @@ mongoose.connect(process.env.MONGO_URI)
 app.listen(PORT,()=>{
     console.log(`App listening on the port ${PORT}`)
 });
+
+console.log("Google Client ID:", !!process.env.GOOGLE_CLIENT_ID);
+console.log("Google Client Secret:", !!process.env.GOOGLE_CLIENT_SECRET);
