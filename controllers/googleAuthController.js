@@ -3,12 +3,16 @@ const User = require("../models/user.models");
 const RefreshToken = require("../models/refreshToken.models");
 const generateToken = require("../utils/generateToken");
 const generateRefreshToken = require("../utils/generateRefreshToken");
+const hashToken = require("../utils/hashToken");
+const { sanitizeText } = require("../utils/sanitize");
 const crypto = require("crypto")
 
 const {
     successResponse,
     errorResponse
 } = require("../utils/apiResponse");
+
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 
 // Redirect user to Google
 const googleLoginController = async (req, res) => {
@@ -108,7 +112,7 @@ const googleCallbackController = async (req, res) => {
             );
         }
 
-        if (!code) {
+        if (typeof code !== "string" || !code) {
             return res.status(400).json(
                 errorResponse("Authorization code not received")
             );
@@ -170,8 +174,10 @@ const googleCallbackController = async (req, res) => {
                 );
             }
 
+            const cleanName = name ? sanitizeText(name).trim() : "";
+            
             user = await User.create({
-                name: name || normalizedEmail,
+                name: cleanName || normalizedEmail,
                 email: normalizedEmail,
                 googleId: sub,
                 role: "customer"
@@ -184,12 +190,12 @@ const googleCallbackController = async (req, res) => {
 
         // 6. Save refresh token in MongoDB
         const expiresAt = new Date(
-            Date.now() + 7 * 24 * 60 * 60 * 1000
+            Date.now() + REFRESH_TOKEN_TTL_MS
         );
 
         await RefreshToken.create({
             userId: user._id,
-            token: refreshToken,
+            token: hashToken(refreshToken),
             expiresAt
         });
 
@@ -200,7 +206,7 @@ const googleCallbackController = async (req, res) => {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === "production",
                 sameSite: "strict",
-                maxAge: 7 * 24 * 60 * 60 * 1000,
+                maxAge: REFRESH_TOKEN_TTL_MS,
                 path: "/api/v1/auth"
             })
             .json(

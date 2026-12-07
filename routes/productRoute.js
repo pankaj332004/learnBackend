@@ -22,14 +22,28 @@ const {
     requireAdmin
 } = require("../middleware/authMiddleware");
 
-route.get("/options", getProductsWithOptionsController);
+const validate = require("../middleware/validateMiddleware");
+const {
+    productIdParamSchema,
+    productNameParamSchema,
+    createOrUpdateProductSchema,
+    patchProductSchema,
+    productOptionsQuerySchema,
+} = require("../validators/productValidator");
+
+route.get(
+    "/options",
+    validate(productOptionsQuerySchema, "query"),
+    getProductsWithOptionsController
+);
 route.get("/",getAllProductsController);
-route.get("/:id", getProductById);
-route.get("/name/:name",getProductsByName);
+route.get("/:id", validate(productIdParamSchema, "params"), getProductById);
+route.get("/name/:name", validate(productNameParamSchema, "params"), getProductsByName);
 
 route.post("/", 
     authenticateUser,
     requirePermission("product:create"),
+    validate(createOrUpdateProductSchema),
     createProduct
 );
 
@@ -37,18 +51,21 @@ route.post(
     "/:id/increase-price",
     authenticateUser,
     requirePermission("product:update"),
+    validate(increasePriceSchema),
     increaseProductPriceController
 );
 
 route.put("/:id", 
     authenticateUser,
     requirePermission("product:update:own"),
+    validate(createOrUpdateProductSchema),
     updateProductController
 );
 
 route.patch("/:id",
     authenticateUser,
     requirePermission("product:update:own"),
+    validate(patchProductSchema),
     patchProductController
 );
 

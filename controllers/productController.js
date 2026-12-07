@@ -1,9 +1,10 @@
+// const mongoose = require("mongoose");
 
 // const {
 //     findProductById,
 //     findProductsByName,
 //     getAllProducts,
-//     createProduct: createProductServices,
+//     createProduct: createProductService,
 //     updateProduct,
 //     patchProduct,
 //     deleteProduct,
@@ -11,203 +12,323 @@
 //     increaseProductPrice
 // } = require("../services/productService");
 
-// const{
+// const {
 //     successResponse,
 //     errorResponse
-// } = require("../utils/apiResponse")
+// } = require("../utils/apiResponse");
 
-// function getProductById(req,res){
-//     const id = Number(req.params.id);
+// // 1. GET product by ID
+// async function getProductById(req, res, next) {
+//     try {
+//         // const id = Number(req.params.id);
+//         const id = req.params.id;
 
-//     if(!Number.isInteger(id) || id<=0){
-//         return res.status(400).json(
-//             errorResponse("Invalid product ID")
+//         // if (!Number.isInteger(id) || id <= 0) {
+//         //     return res.status(400).json(
+//         //         errorResponse("Invalid product ID")
+//         //     );
+//         // }
+        
+//         if(!mongoose.isValidObjectId(id)){
+//             return res.status(400).json(
+//                 errorResponse("Invalid product ID")
+//             );
+//         }
+
+//         const product = await findProductById(id);
+
+//         if (!product) {
+//             return res.status(404).json(
+//                 errorResponse("Product not found")
+//             );
+//         }
+
+//         return res.status(200).json(
+//             successResponse("Product retrieved successfully", product)
 //         );
+//     } catch (error) {
+//         next(error);
 //     }
-
-//     const product = findProductById(id);
-
-//     if(!product){
-//         return res.status(404).json(
-//             errorResponse("Product not found")
-//         );
-//     }
-
-//     return res.status(200).json(
-//          successResponse("Product retrieved successfully", product)
-//     );
 // }
 
-// function getProductsByName(req,res){
-//     const name = req.params.name;
-//     const product = findProductsByName(name);
+// // 2. GET products by name
+// async function getProductsByName(req, res, next) {
+//     try {
+//         const name = req.params.name;
 
-//     res.status(200).json(
-//         successResponse("Products retrieved successfully",product)
-//     )
+//         if (!name || name.trim() === "") {
+//             return res.status(400).json(
+//                 errorResponse("Product name is required")
+//             );
+//         }
+
+//         const products = await findProductsByName(name.trim());
+
+//         return res.status(200).json(
+//             successResponse("Products retrieved successfully", products)
+//         );
+//     } catch (error) {
+//         next(error);
+//     }
 // }
 
-// function createProduct(req,res){
-//     const {name, price} = req.body;
+// // 3. CREATE a product
+// async function createProduct(req, res, next) {
+//     try {
+//         const { name, price } = req.body;
 
-//     if(typeof name !== "string" || name.trim() === ""){
-//         return res.status(400).json(
-//             errorResponse("Product name is required")
+//         if (typeof name !== "string" || name.trim() === "") {
+//             return res.status(400).json(
+//                 errorResponse("Product name is required")
+//             );
+//         }
+
+//         if (
+//             typeof price !== "number" ||
+//             !Number.isFinite(price) ||
+//             price <= 0
+//         ) {
+//             return res.status(400).json(
+//                 errorResponse("Price must be a positive number")
+//             );
+//         }
+
+//         const product = await createProductService(
+//             req.user.id,
+//             name.trim(), 
+//             price
 //         );
-//     }
 
-//     if(typeof price !== "number" || !Number.isFinite(price) || price <= 0){
-//         return res.status(400).json(
-//             errorResponse("Price must be positive number")
+//         return res.status(201).json(
+//             successResponse("Product created successfully", product)
 //         );
+//     } catch (error) {
+//         next(error);
 //     }
-
-//     const product = createProductServices(name.trim(), price);
-
-//     return res.status(201).json(
-//         successResponse("Product created successfully", product)
-//     );
 // }
 
-// function getAllProductsController(req,res){
-//     const products = getAllProducts();
+// // 4. GET all products
+// async function getAllProductsController(req, res, next) {
+//     try {
+//         const products = await getAllProducts();
 
-//     return res.status(200).json(
-//         successResponse("Products retrieved successfully", products)
-//     );
+//         return res.status(200).json(
+//             successResponse("Products retrieved successfully", products)
+//         );
+//     } catch (error) {
+//         next(error);
+//     }
 // }
 
+// // 5. PUT - replace product name and price
+// async function updateProductController(req, res, next) {
+//     try {
+//         // const id = Number(req.params.id);
+//         const id = req.params.id;
+//         const { name, price } = req.body;
 
-// function updateProductController(req, res) {
-//     const id = Number(req.params.id);
-//     const { name, price } = req.body;
+//         // if (!Number.isInteger(id) || id <= 0) {
+//         //     return res.status(400).json(
+//         //         errorResponse("Invalid product ID")
+//         //     );
+//         // }
+//         if(!mongoose.isValidObjectId(id)){
+//             return res.status(400).json(
+//                 errorResponse("Invalid product ID")
+//             );
+//         }
 
-//     if (!Number.isInteger(id) || id <= 0) {
-//         return res.status(400).json(
-//             errorResponse("Invalid product ID")
+//         if (typeof name !== "string" || name.trim() === "") {
+//             return res.status(400).json(
+//                 errorResponse("Product name is required")
+//             );
+//         }
+
+//         if (
+//             typeof price !== "number" ||
+//             !Number.isFinite(price) ||
+//             price <= 0
+//         ) {
+//             return res.status(400).json(
+//                 errorResponse("Price must be a positive number")
+//             );
+//         }
+
+//         const product = await updateProduct(
+//             id, 
+//             name.trim(), 
+//             price,
+//             req.user.id
 //         );
-//     }
 
-//     if (typeof name !== "string" || name.trim() === "") {
-//         return res.status(400).json(
-//             errorResponse("Product name is required")
+//         if (!product) {
+//             return res.status(404).json(
+//                 errorResponse("Product not found")
+//             );
+//         }
+
+//         return res.status(200).json(
+//             successResponse("Product updated successfully", product)
 //         );
+//     } catch (error) {
+//         next(error);
 //     }
-
-//     if (
-//         typeof price !== "number" ||
-//         !Number.isFinite(price) ||
-//         price <= 0
-//     ) {
-//         return res.status(400).json(
-//             errorResponse("Price must be a positive number")
-//         );
-//     }
-
-//     const product = updateProduct(id, name.trim(), price);
-
-//     if (!product) {
-//         return res.status(404).json(
-//             errorResponse("Product not found")
-//         );
-//     }
-
-//     return res.status(200).json(
-//         successResponse("Product updated successfully", product)
-//     );
 // }
 
-// function patchProductController(req,res){
-//     const id = Number(req.params.id);
-//     const {name, price} = req.body;
+// // 6. PATCH - update selected fields
+// async function patchProductController(req, res, next) {
+//     try {
+//         // const id = Number(req.params.id);
+//         const id = req.params.id;
+//         const { name, price } = req.body;
 
-//     if(!Number.isInteger(id) || id<=0){
-//         return res.status(400).json(
-//             errorResponse("Invalid product ID")
-//         )
-//     }
+//         // if (!Number.isInteger(id) || id <= 0) {
+//         //     return res.status(400).json(
+//         //         errorResponse("Invalid product ID")
+//         //     );
+//         // }
 
-//     if(name===undefined && price === undefined){
-//         return res.status(400).json(
-//             errorResponse("Provide at leas one field to update")
+//         if(!mongoose.isValidObjectId(id)){
+//             return res.status(400).json(
+//                 errorResponse("Invalid product ID")
+//             );
+//         }
+
+//         if (name === undefined && price === undefined) {
+//             return res.status(400).json(
+//                 errorResponse("Provide at least one field to update")
+//             );
+//         }
+
+//         if (
+//             name !== undefined &&
+//             (typeof name !== "string" || name.trim() === "")
+//         ) {
+//             return res.status(400).json(
+//                 errorResponse("Product name must be a non-empty string")
+//             );
+//         }
+
+//         if (
+//             price !== undefined &&
+//             (
+//                 typeof price !== "number" ||
+//                 !Number.isFinite(price) ||
+//                 price <= 0
+//             )
+//         ) {
+//             return res.status(400).json(
+//                 errorResponse("Price must be a positive number")
+//             );
+//         }
+
+//         const updates = {};
+
+//         if (name !== undefined) {
+//             updates.name = name.trim();
+//         }
+
+//         if (price !== undefined) {
+//             updates.price = price;
+//         }
+
+//         const product = await patchProduct(
+//             id, 
+//             updates,
+//             req.user.id
 //         );
-//     }
 
-//     if(name !== undefined && (typeof name !== "string" || name.trim() === "")){
-//         return res.status(400).json(
-//             errorResponse("Product name must be a non-empty string")
+//         if (!product) {
+//             return res.status(404).json(
+//                 errorResponse("Product not found")
+//             );
+//         }
+
+//         return res.status(200).json(
+//             successResponse("Product updated successfully", product)
 //         );
+//     } catch (error) {
+//         next(error);
 //     }
-
-//     if(price !== undefined && (typeof price !== "number" || !Number.isFinite(price) || price<=0)){
-//         return res.status(400).json(
-//             errorResponse("Price must be positive number")
-//         );
-//     }
-
-//     const updates = {};
-
-//     if (name !== undefined) {
-//         updates.name = name.trim();
-//     }
-
-//     if (price !== undefined) {
-//         updates.price = price;
-//     }
-
-//     const product = patchProduct(id, updates);
-
-//     if (!product) {
-//         return res.status(404).json(
-//             errorResponse("Product not found")
-//         );
-//     }
-
-//     return res.status(200).json(
-//         successResponse("Product updated successfully", product)
-//     );
 // }
 
+// // 7. DELETE a product
+// async function deleteProductController(req, res, next) {
+//     try {
+//         // const id = Number(req.params.id);
+//         const id = req.params.id;
 
-// function deleteProductController(req, res) {
-//     const id = Number(req.params.id);
+//         // if (!Number.isInteger(id) || id <= 0) {
+//         //     return res.status(400).json(
+//         //         errorResponse("Invalid product ID")
+//         //     );
+//         // }
+//         if(!mongoose.isValidObjectId(id)){
+//             return res.status(400).json(
+//                 errorResponse("Invalid product ID")
+//             );
+//         }
 
-//     if (!Number.isInteger(id) || id <= 0) {
-//         return res.status(400).json(
-//             errorResponse("Invalid product ID")
+//         // const product = await deleteProduct(id);
+//         const product = await deleteProduct(
+//             id,
+//             req.user.id
 //         );
-//     }
 
-//     const product = deleteProduct(id);
+//         if (!product) {
+//             return res.status(404).json(
+//                 errorResponse("Product not found")
+//             );
+//         }
 
-//     if (!product) {
-//         return res.status(404).json(
-//             errorResponse("Product not found")
+//         return res.status(200).json(
+//             successResponse("Product deleted successfully", product)
 //         );
+//     } catch (error) {
+//         next(error);
 //     }
-
-//     return res.status(200).json(
-//         successResponse("Product deleted successfully", product)
-//     );
 // }
 
-// function getProductsWithOptionsController(req,res,next){
-//     try{
-//         const options ={
-//             minPrice: req.query.minPrice !== undefined 
+// // 8. GET products with filters, sorting and pagination
+// async function getProductsWithOptionsController(req, res, next) {
+//     try {
+//         const options = {
+//             minPrice: req.query.minPrice !== undefined
 //                 ? Number(req.query.minPrice)
-//                 :undefined,
+//                 : undefined,
+
 //             maxPrice: req.query.maxPrice !== undefined
 //                 ? Number(req.query.maxPrice)
 //                 : undefined,
+
 //             name: req.query.name,
 //             sort: req.query.sort,
-//             page: req.query.page,
-//             limit: req.query.limit,
-            
+
+//             page: req.query.page !== undefined
+//                 ? Number(req.query.page)
+//                 : 1,
+
+//             limit: req.query.limit !== undefined
+//                 ? Number(req.query.limit)
+//                 : 10
 //         };
 
-//         const result = getProductsWithOptions(options);
+//         // Reject empty or non-numeric price query values.
+//         for (const key of ["minPrice", "maxPrice"]) {
+//             if (
+//                 req.query[key] !== undefined &&
+//                 (
+//                     req.query[key].trim() === "" ||
+//                     !Number.isFinite(options[key])
+//                 )
+//             ) {
+//                 return res.status(400).json(
+//                     errorResponse(`${key} must be a valid number`)
+//                 );
+//             }
+//         }
+
+//         const result = await getProductsWithOptions(options);
 
 //         return res.status(200).json({
 //             success: true,
@@ -215,39 +336,55 @@
 //             data: result.products,
 //             pagination: result.pagination
 //         });
-//     }
-//     catch(err){
-//         next(err);
-//     }
-// }
-
-// function increaseProductPriceController(req, res, next) {
-//     try {
-//         const id = Number(req.params.id);
-//         const amount = 1000;
-
-//         const product = increaseProductPrice(id, amount);
-
-//         if (!product) {
-//             const error = new Error("Product not found");
-//             error.status = 404;
-//             throw error;
-//         }
-
-//         return res.status(200).json({
-//             success: true,
-//             message: "Product price increased successfully",
-//             data: product
-//         });
 //     } catch (error) {
 //         next(error);
 //     }
 // }
 
+// // 9. Increase a product's price by 1000
+// async function increaseProductPriceController(req, res, next) {
+//     try {
+//         // const id = Number(req.params.id);
+//         const id = req.params.id;
+
+//         // if (!Number.isInteger(id) || id <= 0) {
+//         //     return res.status(400).json(
+//         //         errorResponse("Invalid product ID")
+//         //     );
+//         // }
+//         if(!mongoose.isValidObjectId(id)){
+//             return res.status(400).json(
+//                 errorResponse("Invalid product Id")
+//             );
+//         }
+
+//         const amount = 1000;
+//         const product = await increaseProductPrice(
+//             id, 
+//             amount,
+//             req.user.id
+//         );
+
+//         if (!product) {
+//             return res.status(404).json(
+//                 errorResponse("Product not found")
+//             );
+//         }
+
+//         return res.status(200).json(
+//             successResponse(
+//                 "Product price increased successfully",
+//                 product
+//             )
+//         );
+//     } catch (error) {
+//         next(error);
+//     }
+// }
 
 // module.exports = {
-//     getProductById, 
-//     getProductsByName, 
+//     getProductById,
+//     getProductsByName,
 //     createProduct,
 //     getAllProductsController,
 //     updateProductController,
@@ -257,7 +394,6 @@
 //     increaseProductPriceController
 // };
 
-const mongoose = require("mongoose");
 
 const {
     findProductById,
@@ -271,35 +407,16 @@ const {
     increaseProductPrice
 } = require("../services/productService");
 
-const {
-    successResponse,
-    errorResponse
-} = require("../utils/apiResponse");
+const { sanitizeText } = require("../utils/sanitize");
+const { successResponse, errorResponse } = require("../utils/apiResponse");
 
 // 1. GET product by ID
 async function getProductById(req, res, next) {
     try {
-        // const id = Number(req.params.id);
-        const id = req.params.id;
-
-        // if (!Number.isInteger(id) || id <= 0) {
-        //     return res.status(400).json(
-        //         errorResponse("Invalid product ID")
-        //     );
-        // }
-        
-        if(!mongoose.isValidObjectId(id)){
-            return res.status(400).json(
-                errorResponse("Invalid product ID")
-            );
-        }
-
-        const product = await findProductById(id);
+        const product = await findProductById(req.params.id);
 
         if (!product) {
-            return res.status(404).json(
-                errorResponse("Product not found")
-            );
+            return res.status(404).json(errorResponse("Product not found"));
         }
 
         return res.status(200).json(
@@ -313,15 +430,7 @@ async function getProductById(req, res, next) {
 // 2. GET products by name
 async function getProductsByName(req, res, next) {
     try {
-        const name = req.params.name;
-
-        if (!name || name.trim() === "") {
-            return res.status(400).json(
-                errorResponse("Product name is required")
-            );
-        }
-
-        const products = await findProductsByName(name.trim());
+        const products = await findProductsByName(req.params.name);
 
         return res.status(200).json(
             successResponse("Products retrieved successfully", products)
@@ -334,27 +443,18 @@ async function getProductsByName(req, res, next) {
 // 3. CREATE a product
 async function createProduct(req, res, next) {
     try {
-        const { name, price } = req.body;
+        const cleanName = sanitizeText(req.body.name).trim();
+        const { price } = req.body;
 
-        if (typeof name !== "string" || name.trim() === "") {
+        if (!cleanName) {
             return res.status(400).json(
                 errorResponse("Product name is required")
             );
         }
 
-        if (
-            typeof price !== "number" ||
-            !Number.isFinite(price) ||
-            price <= 0
-        ) {
-            return res.status(400).json(
-                errorResponse("Price must be a positive number")
-            );
-        }
-
         const product = await createProductService(
             req.user.id,
-            name.trim(), 
+            cleanName,
             price
         );
 
@@ -382,48 +482,24 @@ async function getAllProductsController(req, res, next) {
 // 5. PUT - replace product name and price
 async function updateProductController(req, res, next) {
     try {
-        // const id = Number(req.params.id);
-        const id = req.params.id;
-        const { name, price } = req.body;
+        const cleanName = sanitizeText(req.body.name).trim();
+        const { price } = req.body;
 
-        // if (!Number.isInteger(id) || id <= 0) {
-        //     return res.status(400).json(
-        //         errorResponse("Invalid product ID")
-        //     );
-        // }
-        if(!mongoose.isValidObjectId(id)){
-            return res.status(400).json(
-                errorResponse("Invalid product ID")
-            );
-        }
-
-        if (typeof name !== "string" || name.trim() === "") {
+        if (!cleanName) {
             return res.status(400).json(
                 errorResponse("Product name is required")
             );
         }
 
-        if (
-            typeof price !== "number" ||
-            !Number.isFinite(price) ||
-            price <= 0
-        ) {
-            return res.status(400).json(
-                errorResponse("Price must be a positive number")
-            );
-        }
-
         const product = await updateProduct(
-            id, 
-            name.trim(), 
+            req.params.id,
+            cleanName,
             price,
             req.user.id
         );
 
         if (!product) {
-            return res.status(404).json(
-                errorResponse("Product not found")
-            );
+            return res.status(404).json(errorResponse("Product not found"));
         }
 
         return res.status(200).json(
@@ -437,70 +513,26 @@ async function updateProductController(req, res, next) {
 // 6. PATCH - update selected fields
 async function patchProductController(req, res, next) {
     try {
-        // const id = Number(req.params.id);
-        const id = req.params.id;
-        const { name, price } = req.body;
+        const updates = { ...req.body };
 
-        // if (!Number.isInteger(id) || id <= 0) {
-        //     return res.status(400).json(
-        //         errorResponse("Invalid product ID")
-        //     );
-        // }
-
-        if(!mongoose.isValidObjectId(id)){
-            return res.status(400).json(
-                errorResponse("Invalid product ID")
-            );
-        }
-
-        if (name === undefined && price === undefined) {
-            return res.status(400).json(
-                errorResponse("Provide at least one field to update")
-            );
-        }
-
-        if (
-            name !== undefined &&
-            (typeof name !== "string" || name.trim() === "")
-        ) {
-            return res.status(400).json(
-                errorResponse("Product name must be a non-empty string")
-            );
-        }
-
-        if (
-            price !== undefined &&
-            (
-                typeof price !== "number" ||
-                !Number.isFinite(price) ||
-                price <= 0
-            )
-        ) {
-            return res.status(400).json(
-                errorResponse("Price must be a positive number")
-            );
-        }
-
-        const updates = {};
-
-        if (name !== undefined) {
-            updates.name = name.trim();
-        }
-
-        if (price !== undefined) {
-            updates.price = price;
+        if (updates.name !== undefined) {
+            const cleanName = sanitizeText(updates.name).trim();
+            if (!cleanName) {
+                return res.status(400).json(
+                    errorResponse("Product name must be a non-empty string")
+                );
+            }
+            updates.name = cleanName;
         }
 
         const product = await patchProduct(
-            id, 
+            req.params.id,
             updates,
             req.user.id
         );
 
         if (!product) {
-            return res.status(404).json(
-                errorResponse("Product not found")
-            );
+            return res.status(404).json(errorResponse("Product not found"));
         }
 
         return res.status(200).json(
@@ -514,30 +546,10 @@ async function patchProductController(req, res, next) {
 // 7. DELETE a product
 async function deleteProductController(req, res, next) {
     try {
-        // const id = Number(req.params.id);
-        const id = req.params.id;
-
-        // if (!Number.isInteger(id) || id <= 0) {
-        //     return res.status(400).json(
-        //         errorResponse("Invalid product ID")
-        //     );
-        // }
-        if(!mongoose.isValidObjectId(id)){
-            return res.status(400).json(
-                errorResponse("Invalid product ID")
-            );
-        }
-
-        // const product = await deleteProduct(id);
-        const product = await deleteProduct(
-            id,
-            req.user.id
-        );
+        const product = await deleteProduct(req.params.id, req.user.id);
 
         if (!product) {
-            return res.status(404).json(
-                errorResponse("Product not found")
-            );
+            return res.status(404).json(errorResponse("Product not found"));
         }
 
         return res.status(200).json(
@@ -551,43 +563,8 @@ async function deleteProductController(req, res, next) {
 // 8. GET products with filters, sorting and pagination
 async function getProductsWithOptionsController(req, res, next) {
     try {
-        const options = {
-            minPrice: req.query.minPrice !== undefined
-                ? Number(req.query.minPrice)
-                : undefined,
-
-            maxPrice: req.query.maxPrice !== undefined
-                ? Number(req.query.maxPrice)
-                : undefined,
-
-            name: req.query.name,
-            sort: req.query.sort,
-
-            page: req.query.page !== undefined
-                ? Number(req.query.page)
-                : 1,
-
-            limit: req.query.limit !== undefined
-                ? Number(req.query.limit)
-                : 10
-        };
-
-        // Reject empty or non-numeric price query values.
-        for (const key of ["minPrice", "maxPrice"]) {
-            if (
-                req.query[key] !== undefined &&
-                (
-                    req.query[key].trim() === "" ||
-                    !Number.isFinite(options[key])
-                )
-            ) {
-                return res.status(400).json(
-                    errorResponse(`${key} must be a valid number`)
-                );
-            }
-        }
-
-        const result = await getProductsWithOptions(options);
+        // Joi middleware already converts minPrice, maxPrice, page, limit to numbers and sets defaults
+        const result = await getProductsWithOptions(req.query);
 
         return res.status(200).json({
             success: true,
@@ -603,38 +580,19 @@ async function getProductsWithOptionsController(req, res, next) {
 // 9. Increase a product's price by 1000
 async function increaseProductPriceController(req, res, next) {
     try {
-        // const id = Number(req.params.id);
-        const id = req.params.id;
-
-        // if (!Number.isInteger(id) || id <= 0) {
-        //     return res.status(400).json(
-        //         errorResponse("Invalid product ID")
-        //     );
-        // }
-        if(!mongoose.isValidObjectId(id)){
-            return res.status(400).json(
-                errorResponse("Invalid product Id")
-            );
-        }
-
         const amount = 1000;
         const product = await increaseProductPrice(
-            id, 
+            req.params.id,
             amount,
             req.user.id
         );
 
         if (!product) {
-            return res.status(404).json(
-                errorResponse("Product not found")
-            );
+            return res.status(404).json(errorResponse("Product not found"));
         }
 
         return res.status(200).json(
-            successResponse(
-                "Product price increased successfully",
-                product
-            )
+            successResponse("Product price increased successfully", product)
         );
     } catch (error) {
         next(error);
