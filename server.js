@@ -10,6 +10,8 @@ const cookieParser = require("cookie-parser")
 
 const swaggerDocument = require("./docs/swagger.json")
 const { errorResponse } = require("./utils/apiResponse");
+const { logError } = require("./utils/logger");
+const { AppError } = require("./utils/AppError");
 
 const productRoutes = require("./routes/productRoute");
 const orderRoutes = require("./routes/orderRoute");
@@ -35,6 +37,13 @@ const  app = express();
 const PORT = process.env.PORT || 3000;
 const ALLOWED_ORIGINS = process.env.CLIENT_URL || ["http://localhost:5173"];
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const allowedList = Array.isArray(ALLOWED_ORIGINS)
+    ? ALLOWED_ORIGINS
+    : String(ALLOWED_ORIGINS)
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean);
 
 //1. Proxy trust & secure HTTP headers
 app.set("trust proxy", 1);
@@ -68,14 +77,11 @@ const csrfProtection = (req, res, next) => {
         return next();
     }
     const origin = req.get("Origin");
-    if (origin && ALLOWED_ORIGINS) {
-        return res
-        .status(403)
-        .json(errorResponse("Forbidden: invalid request origin"))
+    if (origin && !allowedList.includes(origin)) {
+        return next(new AppError("Forbidden: invalid request origin", 403));
     }
-
     next();
-}
+};
 
 app.use("/api", apilimiter, csrfProtection);
 
@@ -131,6 +137,34 @@ mongoose.connect(process.env.MONGO_URI)
     });
 
 
-app.listen(PORT,()=>{
+ const server = app.listen(PORT,()=>{
     console.log(`App listening on the port ${PORT}`)
+});
+
+function handleFatalError(err, origin) {
+    logError(err, null, 500);
+    console.error(`Shutting down due to ${origin}`);
+
+    server.close(async () => {
+        try {
+            await mongoose.connection.close();
+        } catch (closeErr) {
+            console.error("Error closing MongoDB connection:", closeErr.message);
+        }
+        process.exit(1);
+    });
+
+    // Force-exit if keep-alive sockets delay server.close()
+    setTimeout(() => {
+        process.exit(1);
+    }, 5000).unref();
+}
+
+process.on("unhandledRejection", (reason) => {
+    const error = reason instanceof Error ? reason : new Error(String(reason));
+    handleFatalError(error, "unhandledRejection");
+});
+
+process.on("uncaughtException", (err) => {
+    handleFatalError(err, "uncaughtException");
 });

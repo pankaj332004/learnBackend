@@ -1,13 +1,13 @@
 const { errorResponse } = require("../utils/apiResponse")
+const { logError } = require("../utils/logger");
 
 function errorHandler(err, req, res, next) {
-    console.error(err.stack || err);
-
     if (res.headersSent) {
         return next(err);
     }
 
     const statusCode = err.statusCode || err.status || 500;
+    logError(err, req, statusCode);
     const message = statusCode >= 500
         ? "Internal Server Error"
         : err.message;
