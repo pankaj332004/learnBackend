@@ -1,15 +1,15 @@
+require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
-const app = express();
-
-require("dotenv").config();
-
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const swaggerUi = require("swagger-ui-express")
 const cookieParser = require("cookie-parser")
-const swaggerDocument = require("./docs/swagger.json")
 
-const PORT = process.env.PORT || 3000;
+const swaggerDocument = require("./docs/swagger.json")
+const { errorResponse } = require("./utils/apiResponse");
 
 const productRoutes = require("./routes/productRoute");
 const orderRoutes = require("./routes/orderRoute");
@@ -23,14 +23,63 @@ const jwtRoute = require("./routes/jwtRoute")
 const {sessionMiddleware} = require("./middleware/session.middleware");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
 
-app.use(cors({
-    origin: "http://localhost:5173"
-}));
+// Fail fast if critical environment variables are missing
+const requiredEnv = ["MONGO_URI", "JWT_REFRESH_SECRET"];
+for (const key of requiredEnv) {
+    if (!process.env[key]) {
+        throw new Error(`Missing required environment variable: ${key}`);
+    }
+}
 
-app.use(express.json());
+const  app = express();
+const PORT = process.env.PORT || 3000;
+const ALLOWED_ORIGINS = process.env.CLIENT_URL || ["http://localhost:5173"];
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+//1. Proxy trust & secure HTTP headers
+app.set("trust proxy", 1);
+app.use(helmet());
+
+// 2. Strict CORS with credentials for http-only cookies
+app.use(
+    cors({
+        origin: ALLOWED_ORIGINS,
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    })
+);
+
+// body size limit & parsers
+app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 app.use(sessionMiddleware);
 
+//4. Global rate limiting  & Origin-based CSRF protection on /api routes
+const apilimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: errorResponse("Too many requests, please try again later."),
+});
+
+const csrfProtection = (req, res, next) => {
+    if (SAFE_METHODS.has(req.method)) {
+        return next();
+    }
+    const origin = req.get("Origin");
+    if (origin && ALLOWED_ORIGINS) {
+        return res
+        .status(403)
+        .json(errorResponse("Forbidden: invalid request origin"))
+    }
+
+    next();
+}
+
+app.use("/api", apilimiter, csrfProtection);
+
+// Session test routes
 app.get("/test-session", (req, res) => {
     req.session.testValue = "Session is working";
 
@@ -48,6 +97,7 @@ app.get("/check-session", (req, res) => {
     });
 });
 
+// API routes
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v2/products", productV2Routes);
@@ -68,7 +118,6 @@ app.use(
 );
 
 app.use(notFound);
-
 app.use(errorHandler);
 
 
@@ -85,6 +134,3 @@ mongoose.connect(process.env.MONGO_URI)
 app.listen(PORT,()=>{
     console.log(`App listening on the port ${PORT}`)
 });
-
-console.log("Google Client ID:", !!process.env.GOOGLE_CLIENT_ID);
-console.log("Google Client Secret:", !!process.env.GOOGLE_CLIENT_SECRET);

@@ -5,6 +5,7 @@ const generateToken = require("../utils/generateToken");
 const generateRefreshToken = require("../utils/generateRefreshToken");
 const hashToken = require("../utils/hashToken");
 const { sanitizeText } = require("../utils/sanitize");
+const AppError = require("../utils/AppError");
 const crypto = require("crypto")
 
 const {
@@ -60,9 +61,10 @@ const googleLoginController = async (req, res) => {
     } catch (error) {
         console.error("Google login error:", error.message);
 
-        return res.status(500).json(
-            errorResponse("Unable to initiate Google login")
-        );
+        // return res.status(500).json(
+        //     errorResponse("Unable to initiate Google login")
+        // );
+        next(error);
     }
 };
 
@@ -222,9 +224,10 @@ const googleCallbackController = async (req, res) => {
     } catch (error) {
         console.error("Google callback error:", error.message);
 
-        return res.status(500).json(
-            errorResponse("Google authentication failed")
-        );
+        // return res.status(500).json(
+        //     errorResponse("Google authentication failed")
+        // );
+        next(error);
     }
 };
 

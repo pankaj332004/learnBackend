@@ -51,7 +51,7 @@ route.post(
     "/:id/increase-price",
     authenticateUser,
     requirePermission("product:update"),
-    validate(increasePriceSchema),
+    validate(productIdParamSchema, "params"),
     increaseProductPriceController
 );
 
