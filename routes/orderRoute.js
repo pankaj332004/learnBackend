@@ -9,12 +9,21 @@ const {
     getMyOrdersController
 } = require("../controllers/orderController");
 
+const { streamOrderUpdates } = require("../controllers/orderStreamController");
+const { pollOrderStatus } = require("../controllers/orderPollController");
+
 const{
     authenticateUser,
     requireAdmin
 } = require("../middleware/authMiddleware");
 
 // customer
+route.get("/stream", authenticateUser, streamOrderUpdates);
+route.get(
+    "/:orderId/poll",
+    authenticateUser,
+    pollOrderStatus
+)
 route.post(
     "/",
     authenticateUser,
@@ -25,6 +34,7 @@ route.get(
     authenticateUser, 
     getMyOrdersController
 );
+
 route.get(
   "/:orderId",
   authenticateUser,
@@ -44,5 +54,6 @@ route.get(
     requireAdmin,  
     getOrderByStatus
 );
+
 
 module.exports = route;

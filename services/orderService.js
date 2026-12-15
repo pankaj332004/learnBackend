@@ -1,5 +1,6 @@
 const Order = require("../models/order.models");
 const Product = require("../models/product")
+const appEmitter = require("../events/appEmitter");
 
 function findOrderById(id){
     // return orders.find((order) => order.id === id);
@@ -41,10 +42,19 @@ async function createOrder(customerId, items) {
     });
   }
 
-  return Order.create({
+  const order = await Order.create({
     customer: customerId,
     items: validatedItems
   });
+
+  appEmitter.emit("order.created", {
+    orderId: String(order._id),
+    customerId: String(order.customer),
+    items: order.items,
+    status: order.status
+  });
+
+  return order;
 }
 
 function findOrderByIdForCustomer(orderId, customerId){

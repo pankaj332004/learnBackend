@@ -1,5 +1,9 @@
+const { redisConnection } = require("./config/redis");
 require("dotenv").config();
+require("./listeners/orderListeners");
+const { initOrderSubscriber } = require("./pubsub/subscribers")
 
+const http = require("http");
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -12,6 +16,8 @@ const swaggerDocument = require("./docs/swagger.json")
 const { errorResponse } = require("./utils/apiResponse");
 const { logError } = require("./utils/logger");
 const { AppError } = require("./utils/AppError");
+const { startCleanupCron } = require("./jobs/cleanupCron");
+const { initSocket } = require("./sockets/socketHandler");
 
 const productRoutes = require("./routes/productRoute");
 const orderRoutes = require("./routes/orderRoute");
@@ -21,6 +27,7 @@ const authRoute = require("./routes/authRoute");
 const sessionRoute = require("./routes/sessionRoute");
 const cookieRoute = require("./routes/cookieRoute");
 const jwtRoute = require("./routes/jwtRoute")
+const webhookRoutes = require("./routes/webhookRoute");
 
 const {sessionMiddleware} = require("./middleware/session.middleware");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
@@ -112,6 +119,7 @@ app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/sessions", sessionRoute);
 app.use("/api/v1/cookies", cookieRoute);
 app.use("/api/v1/jwt", jwtRoute);
+app.use("/api/v1/webhooks", webhookRoutes);
 
 app.get("/test-error", (req, res, next) => {
     next(new Error("Something went wrong"));
@@ -136,9 +144,14 @@ mongoose.connect(process.env.MONGO_URI)
         console.error("MongoDB connection failed:", error.message);
     });
 
+startCleanupCron();
+initOrderSubscriber();
 
- const server = app.listen(PORT,()=>{
-    console.log(`App listening on the port ${PORT}`)
+const server = http.createServer(app);
+const io = initSocket(server);
+
+server.listen(PORT, () => {
+    console.log(`App listening on the port ${PORT}`);
 });
 
 function handleFatalError(err, origin) {

@@ -1,4 +1,4 @@
-const AppError = require('../utils/appError');
+const AppError = require('../utils/AppError');
 
 function calculateLineItemsTotal(items = []) {
     if (!Array.isArray(items) || items.length === 0) {
